@@ -24,7 +24,7 @@ st.set_page_config(page_title="Perfume Recommender", page_icon="💎", layout="c
 BASE_DIR = Path(__file__).resolve().parent
 TOP_K = 5
 # Bobot skor gabungan, sama dengan notebook: kemiripan aroma, kesesuaian cuaca, rating, jumlah rating.
-SCORE_WEIGHTS = {"similarity": 0.6, "weather": 0.2, "rating": 0.1, "count": 0.1}
+SCORE_WEIGHTS = {"similarity": 0.7, "weather": 0.2, "rating": 0.05, "count": 0.05}
 MAX_WEATHER_SCORE = 15  # 5 + 4 + 3 + 2 + 1
 # Batas minimum opsional; 0 berarti tidak ada filter karena rating dan jumlah rating sudah masuk skor.
 DEFAULT_MIN_RATING = 0.0
@@ -241,8 +241,9 @@ except Exception as exc:
 
 with st.expander("ℹ️ Tentang Sistem"):
     st.markdown(
-        "Sistem mengurutkan rekomendasi berdasarkan skor gabungan: 60% kemiripan aroma (Cosine Similarity TF-IDF), "
-        "20% kesesuaian cuaca, 10% rating, dan 10% jumlah rating. Setiap komponen diubah ke rentang 0-1 terlebih dahulu. "
+        "Sistem mengurutkan rekomendasi berdasarkan skor gabungan: 70% kemiripan aroma (Cosine Similarity TF-IDF), "
+        "20% kesesuaian cuaca, 5% rating, dan 5% jumlah rating. Setiap komponen diubah ke rentang 0-1 terlebih dahulu; "
+        "rating dan jumlah rating memakai peringkat persentil terhadap seluruh katalog. "
         "Kesesuaian cuaca dihitung dari main accords yang diberi bobot sesuai urutan dominansinya. "
         "Jika cuaca tidak dipilih, bobotnya dibagi ulang ke tiga komponen lain. "
         "Batas minimum rating dan jumlah ulasan bersifat opsional. "
