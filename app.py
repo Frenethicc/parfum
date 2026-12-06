@@ -166,6 +166,35 @@ def load_assets():
     return tfidf, tfidf_matrix, df
 
 
+@st.cache_data(show_spinner=False)
+def build_note_options(_df, _vocabulary):
+    """Daftar pilihan notes dan accord untuk pelengkapan otomatis (autocomplete).
+
+    Pilihan diambil dari top notes, middle notes, base notes, dan main accords pada data,
+    lalu hanya dipertahankan apabila setidaknya satu katanya dikenali oleh model TF-IDF.
+    Urutan pilihan berdasarkan jumlah parfum yang memuatnya, dari yang paling sering muncul.
+    """
+    counts = {}
+    note_columns = [col for col in ("Top", "Middle", "Base") if col in _df.columns]
+    accord_columns = [f"mainaccord{i}" for i in range(1, 6) if f"mainaccord{i}" in _df.columns]
+    for col in note_columns:
+        for value in _df[col].dropna().astype(str):
+            for item in value.split(","):
+                item = item.strip().lower()
+                if item:
+                    counts[item] = counts.get(item, 0) + 1
+    for col in accord_columns:
+        for item in _df[col].dropna().astype(str).str.strip().str.lower():
+            if item:
+                counts[item] = counts.get(item, 0) + 1
+    options = []
+    for item, _ in sorted(counts.items(), key=lambda pair: (-pair[1], pair[0])):
+        tokens = deduplicate_tokens(normalize_text(item)).split()
+        if any(token in _vocabulary for token in tokens):
+            options.append(item)
+    return options
+
+
 def recommend_perfume(
     user_input,
     df,
@@ -262,10 +291,18 @@ with st.expander("📚 Panduan Notes Parfum"):
         "- **Aquatic / Marine:** ocean, sea salt, marine\n"
         "- **Fruity:** apple, pear, peach, berries, pineapple\n"
         "- **Musky / Powdery:** musk, musky, powdery\n"
-        "\nContoh input: `vanilla woody`, `fresh citrus`, `fresh fruity woody`."
+        "\nContoh: pilih `vanilla` dan `woody`, atau `bergamot` dan `lemon` pada kolom preferensi notes."
     )
 
-notes = st.text_input("Masukkan preferensi notes parfum", placeholder="contoh: fresh fruity woody")
+note_options = build_note_options(df, tfidf.vocabulary_)
+selected_notes = st.multiselect(
+    "Masukkan preferensi notes parfum",
+    options=note_options,
+    placeholder="Ketik nama notes, misalnya vanilla, lalu pilih dari daftar",
+    help="Ketik sebagian nama notes atau accord, lalu pilih dari daftar yang muncul. "
+    "Daftar diambil dari data parfum sehingga mencegah salah ketik.",
+)
+notes = " ".join(selected_notes)
 weather_label = st.radio("Kondisi cuaca", ["Semua", "Panas", "Dingin"], horizontal=True)
 min_rating = st.slider("Minimum rating (opsional, 0 = tanpa batas)", min_value=0.0, max_value=5.0, value=DEFAULT_MIN_RATING, step=0.1)
 brand_label = st.radio(
